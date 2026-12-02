@@ -1,0 +1,17 @@
+# Data from the pipeline (can be recreated, can get big)
+data/*
+!data/.gitkeep
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Editors / OS
+.vscode/
+.DS_Store
