@@ -1,0 +1,10 @@
+services:
+  airflow:
+    image: apache/airflow:3.4.0
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./dags:/opt/airflow/dags
