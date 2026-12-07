@@ -3,13 +3,15 @@
 import argparse
 import calendar
 import json
+import os
 from datetime import date
 from pathlib import Path
 
 import requests
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
-RAW_DIR = Path("data/raw/weather")
+DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
+RAW_DIR = DATA_DIR / "raw" / "weather"
 
 CITIES = {
     "tokyo": {"lat": 35.6895, "lon": 139.6917},
