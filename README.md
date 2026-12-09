@@ -12,14 +12,17 @@ and data processing with Apache Spark, using a question I actually care about.
 
 ```mermaid
 flowchart LR
-    A[Open-Meteo API] -->|monthly DAG| B[Airflow]
+    A[Open-Meteo API] -->|monthly DAG,<br/>one task per city| B[Airflow]
     B --> C[(data/raw/weather<br/>JSON per city and month)]
 ```
 
 An Airflow DAG (`ingest_weather`) runs once per month and fetches daily
-weather history from the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api).
-Each run covers exactly one month (its *data interval*), and the DAG
-backfills automatically from January 2024.
+weather history from the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api)
+for Tokyo, Kyoto, Osaka and Sapporo. Each run covers exactly one month
+(its *data interval*), and the DAG backfills automatically from January 2024.
+
+Each city gets its own task through dynamic task mapping, so a failure in
+one city can be retried without re-running the others.
 
 The raw data is stored as one JSON file per city and month:
 
@@ -36,6 +39,7 @@ and retries never create duplicates (idempotent loads).
 |---|---|
 | Data intervals (one run = one month) | `dags/ingest_weather.py` |
 | Catchup / backfill from 2024 | `dags/ingest_weather.py` |
+| Dynamic task mapping (one task per city) | `dags/ingest_weather.py` |
 | Retries with delay | `dags/ingest_weather.py` |
 | Idempotent writes, partitioned by city and month | `src/fetch_weather.py` |
 | Config via environment variables (`DATA_DIR`) | `src/fetch_weather.py`, `docker-compose.yaml` |
@@ -46,7 +50,7 @@ and retries never create duplicates (idempotent loads).
 japan-trip-planner/
 ├── dags/
 │   ├── hello_world.py       # first DAG, used to learn the basics
-│   └── ingest_weather.py    # monthly weather ingestion with backfill
+│   └── ingest_weather.py    # monthly weather ingestion, one task per city
 ├── src/
 │   └── fetch_weather.py     # fetch one city and one month from Open-Meteo
 ├── data/                    # local data (git-ignored)
@@ -56,6 +60,7 @@ japan-trip-planner/
 
 The fetching logic lives in `src/` as plain Python, and the DAGs only
 decide *when* it runs. That keeps the logic easy to run and test without Airflow.
+The list of cities is defined once, in `src/fetch_weather.py`.
 
 ## Getting started
 
@@ -96,8 +101,8 @@ python src/fetch_weather.py kyoto 2024 2
 
 - [x] Fetch weather for one city and month with plain Python
 - [x] Run Airflow locally with Docker
-- [x] Monthly ingestion DAG with backfill and retries (Tokyo)
-- [ ] All cities with dynamic task mapping
+- [x] Monthly ingestion DAG with backfill and retries
+- [x] All cities with dynamic task mapping
 - [ ] SEK/JPY exchange rates from the Riksbank API
 - [ ] Japanese public holidays (crowd indicator)
 - [ ] Data quality checks
