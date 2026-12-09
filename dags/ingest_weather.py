@@ -1,11 +1,11 @@
-"""Fetch monthly weather for Tokyo, with backfill from January 2024."""
+"""Fetch monthly weather for all cities, with backfill from January 2024."""
 
 from datetime import UTC, datetime, timedelta
 
 from airflow.sdk import dag, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
-from src.fetch_weather import fetch_weather
+from src.fetch_weather import CITIES, fetch_weather
 
 
 @dag(
@@ -21,14 +21,12 @@ from src.fetch_weather import fetch_weather
 )
 def ingest_weather():
     @task
-    def fetch_tokyo(data_interval_start=None):
-        year = data_interval_start.year
-        month = data_interval_start.month
-        path = fetch_weather("tokyo", year, month)
+    def fetch_city(city: str, data_interval_start=None):
+        path = fetch_weather(city, data_interval_start.year, data_interval_start.month)
         print(f"Saved {path}")
         return str(path)
 
-    fetch_tokyo()
+    fetch_city.expand(city=list(CITIES))
 
 
 ingest_weather()
