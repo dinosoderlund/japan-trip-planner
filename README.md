@@ -52,7 +52,7 @@ and retries never create duplicates (idempotent loads).
 | Exponential backoff for a rate-limited API | `dags/ingest_fx.py` |
 | Limiting concurrency with `max_active_runs` | both DAGs |
 | Idempotent writes, partitioned by month | `src/` |
-| Config via environment variables (`DATA_DIR`) | `src/`, `docker-compose.yaml` |
+| Config via environment variables (`DATA_DIR`) | `src/common.py`, `docker-compose.yaml` |
 
 ## Project structure
 
@@ -63,6 +63,7 @@ japan-trip-planner/
 │   ├── ingest_weather.py    # monthly weather ingestion, one task per city
 │   └── ingest_fx.py         # monthly SEK/JPY ingestion
 ├── src/
+│   ├── common.py            # shared helpers: month ranges, HTTP calls, saving JSON
 │   ├── fetch_weather.py     # fetch one city and one month from Open-Meteo
 │   └── fetch_fx.py          # fetch one month of SEK/JPY rates
 ├── data/                    # local data (git-ignored)
@@ -72,6 +73,9 @@ japan-trip-planner/
 
 The fetching logic lives in `src/` as plain Python, and the DAGs only
 decide *when* it runs. That keeps the logic easy to run and test without Airflow.
+Code shared by all sources (HTTP calls with timeouts and error handling,
+saving JSON) lives in `src/common.py`, so each fetch script only contains
+what is unique to its source.
 
 ## Getting started
 
@@ -101,13 +105,18 @@ Stop it with `docker compose stop`.
 
 ### Run the fetch scripts without Airflow
 
+From the project root:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python src/fetch_weather.py kyoto 2024 2
-python src/fetch_fx.py 2024 2
+python -m src.fetch_weather kyoto 2024 2
+python -m src.fetch_fx 2024 2
 ```
+
+The scripts are run as modules (`python -m`) so that imports work the
+same way locally as inside Airflow.
 
 ## Roadmap
 
@@ -116,6 +125,7 @@ python src/fetch_fx.py 2024 2
 - [x] Monthly ingestion DAG with backfill and retries
 - [x] All cities with dynamic task mapping
 - [x] SEK/JPY exchange rates from the Riksbank API
+- [x] Shared helpers for all data sources
 - [ ] Japanese public holidays (crowd indicator)
 - [ ] Data quality checks
 - [ ] Spark job: clean the raw data and compute a "best week" score
