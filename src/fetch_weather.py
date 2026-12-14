@@ -1,17 +1,11 @@
 """Fetch daily historical weather from Open-Meteo for one city and one month."""
 
 import argparse
-import calendar
-import json
-import os
-from datetime import date
 from pathlib import Path
 
-import requests
+from src.common import RAW_DIR, get_json, month_range, save_json
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
-DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
-RAW_DIR = DATA_DIR / "raw" / "weather"
 
 CITIES = {
     "tokyo": {"lat": 35.6895, "lon": 139.6917},
@@ -28,12 +22,6 @@ DAILY_VARS = [
 ]
 
 
-def month_range(year: int, month: int) -> tuple[date, date]:
-    """Return the first and last day of a month."""
-    last_day = calendar.monthrange(year, month)[1]
-    return date(year, month, 1), date(year, month, last_day)
-
-
 def fetch_weather(city: str, year: int, month: int) -> Path:
     """Fetch one month of daily weather for one city and save it as JSON."""
     coords = CITIES[city]
@@ -48,14 +36,9 @@ def fetch_weather(city: str, year: int, month: int) -> Path:
         "timezone": "Asia/Tokyo",
     }
 
-    response = requests.get(URL, params=params, timeout=30)
-    response.raise_for_status()
-    data = response.json()
-
-    output = RAW_DIR / f"city={city}" / f"month={start:%Y-%m}.json"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(data, indent=2))
-    return output
+    data = get_json(URL, params=params)
+    output = RAW_DIR / "weather" / f"city={city}" / f"month={start:%Y-%m}.json"
+    return save_json(data, output)
 
 
 if __name__ == "__main__":
